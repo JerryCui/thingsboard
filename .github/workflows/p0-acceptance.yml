@@ -49,11 +49,12 @@ jobs:
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: corretto
-          java-version: '21'
+          java-version: '21.0.13' # match the tested Corretto patch
       - name: Record isolated SQL test environment and resolved image
         run: |
           java -version
           mvn --version
+          mvn --version | grep -F 'Apache Maven 3.10.2'
           docker version
           docker pull postgres:18
           docker image inspect postgres:18 --format '{{json .RepoDigests}}'

@@ -26,7 +26,12 @@ jobs:
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: corretto
-          java-version: '21'
+          java-version: '17.0.21' # Gradle 7.3.3 packaging runs on Java 17
+      - name: Verify build toolchain
+        run: |
+          java -version
+          mvn --version
+          mvn --version | grep -F 'Apache Maven 3.10.2'
       - name: Verify reviewed dependency declarations before build
         run: python3 tools/src/main/python/check_dependency_baseline.py
       - name: Build application with UI and executable boot jar

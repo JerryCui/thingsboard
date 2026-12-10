@@ -76,7 +76,9 @@ python3 tools/src/main/python/check_p0_deployment.py --fresh-install --tls-mode 
 
 ## 5. 发布制品与最终 P0 验收（TB-001/007）
 
-`p0-build-candidate.yml` 使用完整 UI 和应用 Maven reactor、原固定依赖，生成 boot jar 候选包并保存实际 runtime 依赖树、工具链、源提交、boot jar SHA-256 以及内含库列表。跳过 deb/rpm/zip 分发包；boot jar 候选包不是完整可部署发行版。它作为后续正式打包的证据，不将测试构建发布至生产仓或组织的 registry。
+`p0-build-candidate.yml` 使用完整 UI 和应用 Maven reactor、原固定依赖，生成 boot jar 候选包并保存实际 runtime 依赖树、工具链、源提交、boot jar SHA-256 以及内含库列表。跳过 deb/rpm/zip 分发包；boot jar 候选包不是完整可部署发行版。
+
+第一轮真实构建（[日志](https://github.com/JerryCui/thingsboard/actions/runs/48497545413)）完成 UI 和所有前置 Maven 模块，却在上游 Gradle 7.3.3 打包插件执行时因 Java 21 classfile 65 失败。依据 [Gradle 兼容性表](https://docs.gradle.org/current/userguide/compatibility.html) 与 [ThingsBoard 官方源码构建说明](https://thingsboard.io/docs/installation/building-from-source/)，将候选包构建工具链修正为 Corretto 17.0.21（[厂商发布](https://github.com/corretto/corretto-17/releases/tag/17.0.21.1.2)），保持 Gradle 7.3.3、Maven 插件及所有项目依赖不变。集成测试沿用已经实测的 Corretto 21.0.13 patch（[厂商发布](https://github.com/corretto/corretto-21/releases/tag/21.0.13.1.2)）；CI 显式检查 Maven 3.10.2，记录实际完整工具版本。构建日志另有部分候选 Maven 仓库元数据 401/证书过期警告，当前不是最终失败根因；国内制品源需核实真实使用的仓库，不关闭 TLS/校验来规避。修正后候选包需重新真实构建验收。它作为后续正式打包的证据，不将测试构建发布至生产仓或组织的 registry。
 
 正式国内交付仍需要：
 

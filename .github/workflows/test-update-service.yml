@@ -25,11 +25,12 @@ jobs:
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: corretto
-          java-version: '21'
+          java-version: '21.0.13' # match the tested Corretto patch
       - name: Record test toolchain
         run: |
           java -version
           mvn --version
+          mvn --version | grep -F 'Apache Maven 3.10.2'
       - name: Prepare application dependencies without UI or packaging
         run: mvn -B -ntp -pl application -am -DskipTests -Dskip.yarn=true -Dpkg.skip=true install
       - name: Test configurable update service
