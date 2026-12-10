@@ -894,6 +894,8 @@ redis:
 updates:
   # Enable/disable checks for the new version
   enabled: "${UPDATES_ENABLED:true}"
+  # Base URL of a trusted update service implementing the platform and Edge version-check APIs.
+  base-url: "${UPDATES_BASE_URL:https://updates.thingsboard.io}"
 
 # Spring CORS configuration parameters.
 # Controls the Access-Control-Allow-Origin and Access-Control-Allow-Credentials response headers.
