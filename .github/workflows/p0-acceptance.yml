@@ -1,0 +1,63 @@
+#
+# SPDX-FileCopyrightText: Copyright The Thingsboard Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+
+name: P0 building-block acceptance
+on:
+  pull_request:
+    paths:
+      - 'application/src/main/**'
+      - 'application/src/test/**'
+      - 'dao/**'
+      - 'rule-engine/**'
+      - 'common/**'
+      - 'transport/**'
+      - 'tools/src/main/python/check_p0_deployment.py'
+      - 'tools/src/main/python/test_p0_deployment.py'
+      - 'tools/src/main/python/p0_acceptance_suite.py'
+      - '.github/workflows/p0-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deployment-preflight:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Test reviewed configuration checks using synthetic values
+        run: python3 tools/src/main/python/test_p0_deployment.py
+
+  p0-integration:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      UPDATES_ENABLED: 'false'
+      COMMUNITY_GRANT_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: corretto
+          java-version: '21'
+      - name: Record isolated SQL test environment and resolved image
+        run: |
+          java -version
+          mvn --version
+          docker version
+          docker pull postgres:18
+          docker image inspect postgres:18 --format '{{json .RepoDigests}}'
+      - name: Prepare application dependencies without UI or packaging
+        run: mvn -B -ntp -pl application -am -DskipTests -Dskip.yarn=true -Dpkg.skip=true install
+      - name: Test rule-engine time-series processing
+        run: mvn -B -ntp -pl rule-engine/rule-engine-components -Dskip.yarn=true -Dpkg.skip=true -Dtest=TbMsgTimeseriesNodeTest test
+      - name: Run selected application acceptance fixtures
+        run: |
+          mvn -B -ntp -pl application -Dskip.yarn=true -Dpkg.skip=true -Dtest="$(python3 tools/src/main/python/p0_acceptance_suite.py)" test
+      - name: Verify that every selected fixture actually ran and passed
+        run: python3 tools/src/main/python/p0_acceptance_suite.py --check-reports application/target/surefire-reports

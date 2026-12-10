@@ -1,0 +1,58 @@
+#
+# SPDX-FileCopyrightText: Copyright The Thingsboard Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+
+name: Build P0 application candidate
+on:
+  pull_request:
+    paths:
+      - '**/pom.xml'
+      - 'ui-ngx/**'
+      - 'application/src/main/**'
+      - '.github/workflows/p0-build-candidate.yml'
+      - 'docs/optimization/dependency-baseline.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  application-candidate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: corretto
+          java-version: '21'
+      - name: Verify reviewed dependency declarations before build
+        run: python3 tools/src/main/python/check_dependency_baseline.py
+      - name: Build application with UI and executable boot jar
+        run: >
+          mvn -B -ntp -pl application -am -DskipTests
+          -Dpkg.skip.deb=true -Dpkg.skip.rpm=true -Dpkg.skip.zip=true install
+      - name: Record actual runtime dependency graph and artifact fingerprint
+        shell: bash
+        run: |
+          mkdir -p target/p0-release-evidence
+          {
+            git rev-parse HEAD
+            java -version 2>&1
+            mvn --version
+          } > target/p0-release-evidence/toolchain.txt
+          mvn -B -ntp -pl application dependency:tree -Dscope=runtime "-DoutputFile=$GITHUB_WORKSPACE/target/p0-release-evidence/dependency-tree.txt"
+          mapfile -t jars < <(find application/target -maxdepth 1 -type f -name '*-boot.jar')
+          test "${#jars[@]}" -eq 1
+          sha256sum "${jars[0]}" > target/p0-release-evidence/boot-jar.sha256
+          cat target/p0-release-evidence/boot-jar.sha256
+          jar tf "${jars[0]}" | grep '^BOOT-INF/lib/' > target/p0-release-evidence/boot-jar-libraries.txt
+          test -s target/p0-release-evidence/dependency-tree.txt
+          test -s target/p0-release-evidence/boot-jar-libraries.txt
+          python3 tools/src/main/python/check_dependency_baseline.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: p0-release-evidence
+          path: target/p0-release-evidence/
+          retention-days: 14
