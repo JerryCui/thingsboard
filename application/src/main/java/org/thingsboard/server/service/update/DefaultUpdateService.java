@@ -39,7 +39,6 @@ import java.util.concurrent.TimeUnit;
 public class DefaultUpdateService implements UpdateService {
 
     private static final String INSTANCE_ID_FILE = ".instance_id";
-    private static final String UPDATE_SERVER_BASE_URL = "https://updates.thingsboard.io";
 
     private static final String PLATFORM_PARAM = "platform";
     private static final String VERSION_PARAM = "version";
@@ -47,6 +46,9 @@ public class DefaultUpdateService implements UpdateService {
 
     @Value("${updates.enabled}")
     private boolean updatesEnabled;
+
+    @Value("${updates.base-url:https://updates.thingsboard.io}")
+    private String updateServerBaseUrl;
 
     @Autowired(required = false)
     private BuildProperties buildProperties;
@@ -123,6 +125,7 @@ public class DefaultUpdateService implements UpdateService {
     Runnable checkUpdatesRunnable = () -> {
         try {
             log.trace("Executing check update method for instanceId [{}], platform [{}] and version [{}]", instanceId, platform, version);
+            String baseUrl = updateServerBaseUrl.strip().replaceAll("/+$", "");
             var headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             ObjectNode request = JacksonUtil.newObjectNode();
@@ -130,19 +133,19 @@ public class DefaultUpdateService implements UpdateService {
             request.put(VERSION_PARAM, version);
             request.put(INSTANCE_ID_PARAM, instanceId.toString());
             UpdateMessage prevUpdateMessage = updateMessage;
-            updateMessage = restClient.postForObject(UPDATE_SERVER_BASE_URL + "/api/v2/thingsboard/updates", new HttpEntity<>(request.toString(), headers), UpdateMessage.class);
+            updateMessage = restClient.postForObject(baseUrl + "/api/v2/thingsboard/updates", new HttpEntity<>(request.toString(), headers), UpdateMessage.class);
             if (updateMessage != null && updateMessage.isUpdateAvailable() && !updateMessage.equals(prevUpdateMessage)) {
                 notificationRuleProcessor.process(NewPlatformVersionTrigger.builder()
                         .updateInfo(updateMessage)
                         .build());
             }
             ObjectNode edgeRequest = JacksonUtil.newObjectNode().put(VERSION_PARAM, version);
-            String edgePlatformVersion = restClient.postForObject(UPDATE_SERVER_BASE_URL + "/api/v1/edge/installMapping", new HttpEntity<>(edgeRequest.toString(), headers), String.class);
+            String edgePlatformVersion = restClient.postForObject(baseUrl + "/api/v1/edge/installMapping", new HttpEntity<>(edgeRequest.toString(), headers), String.class);
             if (edgePlatformVersion != null) {
                 edgeInstallInstructionsService.setPlatformEdgeVersion(edgePlatformVersion);
                 edgeUpgradeInstructionsService.setPlatformEdgeVersion(edgePlatformVersion);
             }
-            EdgeUpgradeMessage edgeUpgradeMessage = restClient.postForObject(UPDATE_SERVER_BASE_URL + "/api/v1/edge/upgradeMapping", new HttpEntity<>(edgeRequest.toString(), headers), EdgeUpgradeMessage.class);
+            EdgeUpgradeMessage edgeUpgradeMessage = restClient.postForObject(baseUrl + "/api/v1/edge/upgradeMapping", new HttpEntity<>(edgeRequest.toString(), headers), EdgeUpgradeMessage.class);
             if (edgeUpgradeMessage != null) {
                 edgeUpgradeInstructionsService.updateInstructionMap(edgeUpgradeMessage.getEdgeVersions());
             }
