@@ -91,4 +91,4 @@ TB REST 规则节点 POST `/v1/events`，Content-Type application/json，Authori
 
 `p1-p2-acceptance.yml` 使用 P0 固定 Corretto 及依赖门禁，在独立环境运行通知合约及 8 项选定原生网关、SSO、AI 配置测试，检查真实 Surefire 报告中每个用例均执行而未跳过。实际 PostgreSQL 18 测试镜像 digest 仅为 fixture，非生产选型。已有 P0 回归门禁另行持续运行。
 
-当前：9 项本地通知测试已通过；原生 Java/SQL 与新增 CI 等待真实执行结果。在选定目标和通过现场验收之前，各任务不得标记为完整交付。
+当前：原始 PR #3 head ce6dd21 的 9 项通知测试、8 项原生 Java/SQL 测试及 105 项 P0 回归均已通过；中文 PR #2 合入后本分支同步 master 并重新验收。在选定真实目标之前，测试仅证明模拟和原生接口能力。在选定目标和通过现场验收之前，各任务不得标记为完整交付。

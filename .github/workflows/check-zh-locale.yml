@@ -1,0 +1,32 @@
+#
+# SPDX-FileCopyrightText: Copyright The Thingsboard Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+
+name: Check Simplified Chinese locale
+on:
+  pull_request:
+    paths:
+      - 'ui-ngx/src/assets/locale/locale.constant-en_US.json'
+      - 'ui-ngx/src/assets/locale/locale.constant-zh_CN.json'
+      - 'tools/src/main/python/check_zh_locale.py'
+      - '.github/workflows/check-zh-locale.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'ui-ngx/src/assets/locale/locale.constant-en_US.json'
+      - 'ui-ngx/src/assets/locale/locale.constant-zh_CN.json'
+      - 'tools/src/main/python/check_zh_locale.py'
+      - '.github/workflows/check-zh-locale.yml'
+permissions:
+  contents: read
+jobs:
+  zh-locale:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify Simplified Chinese key coverage and interpolation
+        run: python3 tools/src/main/python/check_zh_locale.py
