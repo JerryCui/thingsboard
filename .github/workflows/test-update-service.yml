@@ -1,0 +1,36 @@
+#
+# SPDX-FileCopyrightText: Copyright The Thingsboard Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+
+name: Test update service
+on:
+  pull_request:
+    paths:
+      - 'application/src/main/java/org/thingsboard/server/service/update/**'
+      - 'application/src/test/java/org/thingsboard/server/service/update/**'
+      - 'application/src/main/resources/thingsboard.yml'
+      - '.github/workflows/test-update-service.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  update-service-test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: corretto
+          java-version: '21'
+      - name: Record test toolchain
+        run: |
+          java -version
+          mvn --version
+      - name: Prepare application dependencies without UI or packaging
+        run: mvn -B -ntp -pl application -am -DskipTests -Dskip.yarn=true -Dpkg.skip=true install
+      - name: Test configurable update service
+        run: mvn -B -ntp -pl application -Dskip.yarn=true -Dpkg.skip=true -Dtest=DefaultUpdateServiceTest test
