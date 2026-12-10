@@ -16,6 +16,9 @@ on:
       - 'tools/src/main/python/check_p0_deployment.py'
       - 'tools/src/main/python/test_p0_deployment.py'
       - 'tools/src/main/python/p0_acceptance_suite.py'
+      - 'tools/src/main/python/local_update_service.py'
+      - 'tools/src/main/python/test_local_update_service.py'
+      - 'docs/optimization/update-catalog.example.json'
       - '.github/workflows/p0-acceptance.yml'
   workflow_dispatch:
 permissions:
@@ -30,6 +33,8 @@ jobs:
           persist-credentials: false
       - name: Test reviewed configuration checks using synthetic values
         run: python3 tools/src/main/python/test_p0_deployment.py
+      - name: Test local release metadata contract
+        run: python3 tools/src/main/python/test_local_update_service.py
 
   p0-integration:
     runs-on: ubuntu-22.04
