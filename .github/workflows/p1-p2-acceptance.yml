@@ -1,0 +1,55 @@
+#
+# SPDX-FileCopyrightText: Copyright The Thingsboard Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+
+name: P1 P2 adaptation acceptance
+on:
+  pull_request:
+    paths:
+      - 'tools/src/main/python/cn_notification_adapter.py'
+      - 'tools/src/main/python/test_cn_notification_adapter.py'
+      - 'tools/src/main/python/p1_p2_acceptance_suite.py'
+      - 'tools/src/main/bash/install_p0_ci_jdk.sh'
+      - 'application/src/test/java/org/thingsboard/server/transport/mqtt/mqttv3/telemetry/timeseries/sql/P1GatewayAcceptanceTest.java'
+      - 'application/src/test/java/org/thingsboard/server/service/ai/P2OpenAiProviderConfigTest.java'
+      - '.github/workflows/p1-p2-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  notification-contract:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Test notification adapter using only synthetic mock and localhost endpoints
+        run: python3 tools/src/main/python/test_cn_notification_adapter.py
+
+  native-interoperability:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    env:
+      UPDATES_ENABLED: 'false'
+      COMMUNITY_GRANT_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install verified Corretto 21 archive
+        run: bash tools/src/main/bash/install_p0_ci_jdk.sh 21
+      - name: Verify dependency inputs and test toolchain
+        run: |
+          python3 tools/src/main/python/check_dependency_baseline.py
+          java -version
+          mvn --version | grep -F 'Apache Maven 3.10.2'
+          docker pull postgres:18
+          docker image inspect postgres:18 --format '{{json .RepoDigests}}'
+      - name: Prepare application dependencies
+        run: mvn -B -ntp -pl application -am -DskipTests -Dskip.yarn=true -Dpkg.skip=true install
+      - name: Run isolated native gateway, identity mapping and AI configuration fixtures
+        run: mvn -B -ntp -pl application -Dskip.yarn=true -Dpkg.skip=true -Dtest="$(python3 tools/src/main/python/p1_p2_acceptance_suite.py)" test
+      - name: Verify the selected test reports
+        run: python3 tools/src/main/python/p1_p2_acceptance_suite.py --check-reports application/target/surefire-reports
